@@ -72,7 +72,7 @@ class TodoTile extends StatelessWidget {
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
                             fontSize: 13,
-                            color: textSecondary.withOpacity(0.7),
+                            color: textSecondary.withValues(alpha: 0.7),
                             decoration: todo.isCompleted
                                 ? TextDecoration.lineThrough
                                 : null,
@@ -89,7 +89,7 @@ class TodoTile extends StatelessWidget {
                 padding: const EdgeInsets.only(right: 12),
                 child: Icon(
                   Icons.chevron_right_rounded,
-                  color: textSecondary.withOpacity(0.4),
+                  color: textSecondary.withValues(alpha: 0.4),
                   size: 20,
                 ),
               ),

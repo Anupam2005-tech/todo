@@ -21,8 +21,10 @@ class _HomeScreenState extends State<HomeScreen> {
   void initState() {
     super.initState();
     // Fetch todos on first frame after build
-    Future.microtask(() {
-      context.read<TodoProvider>().fetchTodos();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        context.read<TodoProvider>().fetchTodos();
+      }
     });
   }
 
@@ -102,7 +104,7 @@ class _HomeScreenState extends State<HomeScreen> {
       padding: const EdgeInsets.only(right: 24),
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
       decoration: BoxDecoration(
-        color: const Color(0xFFEF4444).withOpacity(0.15),
+        color: const Color(0xFFEF4444).withValues(alpha: 0.15),
         borderRadius: BorderRadius.circular(14),
       ),
       child: const Icon(
@@ -114,16 +116,17 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   void _showUndoSnackBar(BuildContext context, TodoProvider provider) {
-    ScaffoldMessenger.of(context).clearSnackBars();
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: const Text('Todo deleted'),
-        action: SnackBarAction(
-          label: 'Undo',
-          onPressed: () => provider.undoDelete(),
+    ScaffoldMessenger.of(context)
+      ..clearSnackBars()
+      ..showSnackBar(
+        SnackBar(
+          content: const Text('Todo deleted'),
+          action: SnackBarAction(
+            label: 'Undo',
+            onPressed: () => provider.undoDelete(),
+          ),
+          duration: const Duration(seconds: 3),
         ),
-        duration: const Duration(seconds: 4),
-      ),
-    );
+      );
   }
 }
