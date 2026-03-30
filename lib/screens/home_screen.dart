@@ -116,16 +116,17 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   void _showUndoSnackBar(BuildContext context, TodoProvider provider) {
-    ScaffoldMessenger.of(context).clearSnackBars();
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: const Text('Todo deleted'),
-        action: SnackBarAction(
-          label: 'Undo',
-          onPressed: () => provider.undoDelete(),
+    ScaffoldMessenger.of(context)
+      ..clearSnackBars()
+      ..showSnackBar(
+        SnackBar(
+          content: const Text('Todo deleted'),
+          action: SnackBarAction(
+            label: 'Undo',
+            onPressed: () => provider.undoDelete(),
+          ),
+          duration: const Duration(seconds: 3),
         ),
-        duration: const Duration(seconds: 4),
-      ),
-    );
+      );
   }
 }
