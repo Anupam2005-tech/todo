@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:intl/intl.dart';
+import 'package:flutter_animate/flutter_animate.dart';
 
 import '../models/todo.dart';
 import '../providers/todo_provider.dart';
@@ -18,6 +20,8 @@ class _AddEditTodoScreenState extends State<AddEditTodoScreen> {
   late final TextEditingController _titleController;
   late final TextEditingController _descriptionController;
 
+  DateTime? _scheduledAt;
+
   bool get _isEditing => widget.todo != null;
 
   @override
@@ -27,6 +31,7 @@ class _AddEditTodoScreenState extends State<AddEditTodoScreen> {
     _descriptionController = TextEditingController(
       text: widget.todo?.description ?? '',
     );
+    _scheduledAt = widget.todo?.scheduledAt;
   }
 
   @override
@@ -45,17 +50,66 @@ class _AddEditTodoScreenState extends State<AddEditTodoScreen> {
       final updated = widget.todo!.copyWith(
         title: _titleController.text.trim(),
         description: _descriptionController.text.trim(),
+        scheduledAt: _scheduledAt,
+        clearScheduledAt: _scheduledAt == null,
       );
       provider.updateTodo(updated);
     } else {
       final todo = Todo(
         title: _titleController.text.trim(),
         description: _descriptionController.text.trim(),
+        scheduledAt: _scheduledAt,
       );
       provider.addTodo(todo);
     }
 
     Navigator.of(context).pop();
+  }
+
+  Future<void> _pickDate() async {
+    final now = DateTime.now();
+    final initialDate = _scheduledAt ?? now;
+
+    final pickedDate = await showDatePicker(
+      context: context,
+      initialDate: initialDate,
+      firstDate: now,
+      lastDate: now.add(const Duration(days: 365)),
+    );
+
+    if (pickedDate == null) return;
+    if (!mounted) return;
+
+    final pickedTime = await showTimePicker(
+      context: context,
+      initialTime: TimeOfDay.fromDateTime(
+        _scheduledAt ?? now.add(const Duration(minutes: 15)),
+      ),
+    );
+
+    if (pickedTime == null) return;
+
+    setState(() {
+      _scheduledAt = DateTime(
+        pickedDate.year,
+        pickedDate.month,
+        pickedDate.day,
+        pickedTime.hour,
+        pickedTime.minute,
+      );
+    });
+  }
+
+  void _clearSchedule() {
+    setState(() {
+      _scheduledAt = null;
+    });
+  }
+
+  String _formatScheduledAt(DateTime dateTime) {
+    final dateFormat = DateFormat('MMM d, yyyy');
+    final timeFormat = DateFormat('h:mm a');
+    return '${dateFormat.format(dateTime)} at ${timeFormat.format(dateTime)}';
   }
 
   @override
@@ -128,6 +182,21 @@ class _AddEditTodoScreenState extends State<AddEditTodoScreen> {
               ),
               textInputAction: TextInputAction.done,
             ),
+            const SizedBox(height: 24),
+
+            // Schedule section
+            Text(
+              'Schedule',
+              style: textTheme.labelLarge?.copyWith(
+                color: isDark
+                    ? const Color(0xFF9CA3AF)
+                    : const Color(0xFF6B7280),
+                fontWeight: FontWeight.w600,
+                letterSpacing: 0.5,
+              ),
+            ),
+            const SizedBox(height: 8),
+            _buildScheduleSection(isDark, colorScheme),
             const SizedBox(height: 40),
 
             // Save button
@@ -153,8 +222,79 @@ class _AddEditTodoScreenState extends State<AddEditTodoScreen> {
                 ),
               ),
             ),
-          ],
+          ].animate(interval: 50.ms).fadeIn(duration: 400.ms, curve: Curves.easeOut).slideY(begin: 0.1, end: 0, duration: 400.ms, curve: Curves.easeOutQuart),
         ),
+      ),
+    );
+  }
+
+  Widget _buildScheduleSection(bool isDark, ColorScheme colorScheme) {
+    final borderColor = isDark
+        ? const Color(0xFF27272A)
+        : const Color(0xFFE5E7EB);
+    final fillColor = isDark
+        ? const Color(0xFF1C1C1E)
+        : const Color(0xFFF3F4F6);
+    final textColor = isDark
+        ? const Color(0xFFF9FAFB)
+        : const Color(0xFF1A1A2E);
+    final textSecondary = isDark
+        ? const Color(0xFF9CA3AF)
+        : const Color(0xFF6B7280);
+
+    return Container(
+      decoration: BoxDecoration(
+        color: fillColor,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: borderColor, width: 1),
+      ),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      child: Row(
+        children: [
+          Icon(
+            Icons.schedule_rounded,
+            color: _scheduledAt != null ? colorScheme.primary : textSecondary,
+            size: 22,
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: _scheduledAt != null
+                ? Text(
+                    _formatScheduledAt(_scheduledAt!),
+                    style: TextStyle(
+                      fontSize: 15,
+                      color: textColor,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  )
+                : Text(
+                    'Set a reminder',
+                    style: TextStyle(fontSize: 15, color: textSecondary),
+                  ),
+          ),
+          if (_scheduledAt != null)
+            IconButton(
+              icon: Icon(Icons.close_rounded, color: textSecondary, size: 20),
+              onPressed: _clearSchedule,
+              tooltip: 'Clear schedule',
+              padding: EdgeInsets.zero,
+              constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
+            ),
+          const SizedBox(width: 4),
+          IconButton(
+            icon: Icon(
+              _scheduledAt != null
+                  ? Icons.edit_calendar_rounded
+                  : Icons.add_alarm_rounded,
+              color: colorScheme.primary,
+              size: 22,
+            ),
+            onPressed: _pickDate,
+            tooltip: _scheduledAt != null ? 'Change schedule' : 'Add schedule',
+            padding: EdgeInsets.zero,
+            constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
+          ),
+        ],
       ),
     );
   }
