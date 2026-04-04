@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:flutter_animate/flutter_animate.dart';
 
 import '../providers/todo_provider.dart';
 import '../providers/theme_provider.dart';
@@ -46,14 +47,14 @@ class _HomeScreenState extends State<HomeScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Todo'),
+        title: const Text('Tasks').animate().fadeIn(duration: 500.ms).slideX(begin: -0.2, end: 0, duration: 500.ms, curve: Curves.easeOutQuart),
         actions: [
           Padding(
             padding: const EdgeInsets.only(right: 8),
             child: ThemeToggle(
               onTap: () => context.read<ThemeProvider>().toggleTheme(),
               currentMode: context.watch<ThemeProvider>().themeMode,
-            ),
+            ).animate().scale(delay: 200.ms, duration: 400.ms, curve: Curves.easeOutBack),
           ),
         ],
       ),
@@ -93,7 +94,7 @@ class _HomeScreenState extends State<HomeScreen> {
       floatingActionButton: FloatingActionButton(
         onPressed: _navigateToAdd,
         child: const Icon(Icons.add_rounded, size: 28),
-      ),
+      ).animate().scale(delay: 400.ms, duration: 500.ms, curve: Curves.elasticOut),
     );
   }
 
@@ -116,17 +117,25 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   void _showUndoSnackBar(BuildContext context, TodoProvider provider) {
-    ScaffoldMessenger.of(context)
-      ..clearSnackBars()
-      ..showSnackBar(
-        SnackBar(
-          content: const Text('Todo deleted'),
-          action: SnackBarAction(
-            label: 'Undo',
-            onPressed: () => provider.undoDelete(),
-          ),
-          duration: const Duration(seconds: 3),
+    final messenger = ScaffoldMessenger.of(context);
+    messenger.clearSnackBars();
+    
+    messenger.showSnackBar(
+      SnackBar(
+        content: const Text('Todo deleted'),
+        action: SnackBarAction(
+          label: 'Undo',
+          onPressed: () => provider.undoDelete(),
         ),
-      );
+        duration: const Duration(seconds: 3),
+      ),
+    );
+
+    // Forcibly clear the snackbar after 3 seconds to prevent it getting stuck
+    Future.delayed(const Duration(seconds: 3), () {
+      try {
+        messenger.hideCurrentSnackBar();
+      } catch (_) {}
+    });
   }
 }

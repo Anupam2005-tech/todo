@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
+import 'package:flutter_animate/flutter_animate.dart';
 import '../models/todo.dart';
 
 class TodoTile extends StatelessWidget {
@@ -12,6 +14,25 @@ class TodoTile extends StatelessWidget {
     required this.onToggle,
     required this.onEdit,
   });
+
+  String _formatScheduledAt(DateTime dateTime) {
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final tomorrow = today.add(const Duration(days: 1));
+    final scheduledDay = DateTime(dateTime.year, dateTime.month, dateTime.day);
+
+    final timeFormat = DateFormat('h:mm a');
+
+    if (scheduledDay == today) {
+      return 'Today at ${timeFormat.format(dateTime)}';
+    } else if (scheduledDay == tomorrow) {
+      return 'Tomorrow at ${timeFormat.format(dateTime)}';
+    } else if (scheduledDay.difference(today).inDays < 7) {
+      return '${DateFormat('EEEE').format(dateTime)} at ${timeFormat.format(dateTime)}';
+    } else {
+      return DateFormat('MMM d, h:mm a').format(dateTime);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -79,6 +100,31 @@ class TodoTile extends StatelessWidget {
                           ),
                         ),
                       ],
+                      if (todo.scheduledAt != null) ...[
+                        const SizedBox(height: 6),
+                        Row(
+                          children: [
+                            Icon(
+                              Icons.schedule_rounded,
+                              size: 14,
+                              color: todo.isCompleted
+                                  ? textSecondary.withValues(alpha: 0.5)
+                                  : colorScheme.primary,
+                            ),
+                            const SizedBox(width: 4),
+                            Text(
+                              _formatScheduledAt(todo.scheduledAt!),
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: todo.isCompleted
+                                    ? textSecondary.withValues(alpha: 0.5)
+                                    : colorScheme.primary,
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
                     ],
                   ),
                 ),
@@ -97,6 +143,11 @@ class TodoTile extends StatelessWidget {
           ),
         ),
       ),
-    );
+    ).animate().fadeIn(duration: 400.ms, curve: Curves.easeOutQuad).slideY(
+          begin: 0.2,
+          end: 0,
+          duration: 400.ms,
+          curve: Curves.easeOutQuart,
+        );
   }
 }

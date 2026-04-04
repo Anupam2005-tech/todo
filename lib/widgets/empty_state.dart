@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-
+import 'package:flutter_animate/flutter_animate.dart';
 class EmptyState extends StatelessWidget {
   const EmptyState({super.key});
 
@@ -13,40 +13,52 @@ class EmptyState extends StatelessWidget {
         ? const Color(0xFF3F3F46)
         : const Color(0xFFD1D5DB);
 
+    final primaryColor = Theme.of(context).colorScheme.primary;
+
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(40),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            // Minimal checkmark icon
+            // Floating blurred glow icon container
             Container(
-              width: 80,
-              height: 80,
+              width: 90,
+              height: 90,
               decoration: BoxDecoration(
-                color: iconColor.withValues(alpha: 0.2),
+                color: iconColor.withValues(alpha: 0.1),
                 shape: BoxShape.circle,
+                boxShadow: [
+                  BoxShadow(
+                    color: primaryColor.withValues(alpha: 0.1),
+                    blurRadius: 40,
+                    spreadRadius: 10,
+                  ),
+                ],
               ),
-              child: Icon(Icons.check_rounded, size: 36, color: iconColor),
-            ),
-            const SizedBox(height: 24),
+              child: Icon(Icons.maps_ugc_rounded, size: 40, color: primaryColor.withValues(alpha: 0.8)),
+            ).animate(onPlay: (controller) => controller.repeat(reverse: true))
+             .moveY(begin: -5, end: 5, duration: 2.seconds, curve: Curves.easeInOut),
+
+            const SizedBox(height: 32),
 
             Text(
-              'All clear',
+              'A blank canvas',
               style: TextStyle(
-                fontSize: 20,
-                fontWeight: FontWeight.w600,
-                color: isDark
-                    ? const Color(0xFFF9FAFB)
-                    : const Color(0xFF1A1A2E),
+                fontSize: 22,
+                fontWeight: FontWeight.w700,
+                letterSpacing: -0.5,
+                color: isDark ? const Color(0xFFF9FAFB) : const Color(0xFF0F172A),
               ),
-            ),
-            const SizedBox(height: 8),
+            ).animate().fadeIn(duration: 600.ms).slideY(begin: 0.2, end: 0, duration: 600.ms, curve: Curves.easeOutQuad),
+            
+            const SizedBox(height: 12),
 
             Text(
-              'Tap + to add your first todo',
-              style: TextStyle(fontSize: 15, color: textSecondary),
-            ),
+              'Tap the + button to capture your thoughts.',
+              textAlign: TextAlign.center,
+              style: TextStyle(fontSize: 15, color: textSecondary, height: 1.4),
+            ).animate().fadeIn(delay: 200.ms, duration: 600.ms).slideY(begin: 0.2, end: 0, duration: 600.ms, curve: Curves.easeOutQuad),
           ],
         ),
       ),

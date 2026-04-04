@@ -4,6 +4,7 @@ class Todo {
   final String description;
   final bool isCompleted;
   final DateTime createdAt;
+  final DateTime? scheduledAt;
 
   Todo({
     this.id,
@@ -11,6 +12,7 @@ class Todo {
     this.description = '',
     this.isCompleted = false,
     DateTime? createdAt,
+    this.scheduledAt,
   }) : createdAt = createdAt ?? DateTime.now();
 
   Todo copyWith({
@@ -19,6 +21,8 @@ class Todo {
     String? description,
     bool? isCompleted,
     DateTime? createdAt,
+    DateTime? scheduledAt,
+    bool clearScheduledAt = false,
   }) {
     return Todo(
       id: id ?? this.id,
@@ -26,6 +30,7 @@ class Todo {
       description: description ?? this.description,
       isCompleted: isCompleted ?? this.isCompleted,
       createdAt: createdAt ?? this.createdAt,
+      scheduledAt: clearScheduledAt ? null : (scheduledAt ?? this.scheduledAt),
     );
   }
 
@@ -37,6 +42,7 @@ class Todo {
       'description': description,
       'isCompleted': isCompleted ? 1 : 0,
       'createdAt': createdAt.toIso8601String(),
+      'scheduledAt': scheduledAt?.toIso8601String(),
     };
   }
 
@@ -48,11 +54,14 @@ class Todo {
       description: (map['description'] as String?) ?? '',
       isCompleted: (map['isCompleted'] as int) == 1,
       createdAt: DateTime.parse(map['createdAt'] as String),
+      scheduledAt: map['scheduledAt'] != null
+          ? DateTime.parse(map['scheduledAt'] as String)
+          : null,
     );
   }
 
   @override
   String toString() {
-    return 'Todo(id: $id, title: $title, isCompleted: $isCompleted)';
+    return 'Todo(id: $id, title: $title, isCompleted: $isCompleted, scheduledAt: $scheduledAt)';
   }
 }

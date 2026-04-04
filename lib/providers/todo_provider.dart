@@ -1,9 +1,11 @@
 import 'package:flutter/foundation.dart';
 import '../database/database_helper.dart';
 import '../models/todo.dart';
+import '../services/notification_service.dart';
 
 class TodoProvider extends ChangeNotifier {
   final DatabaseHelper _dbHelper = DatabaseHelper();
+  final NotificationService _notificationService = NotificationService();
 
   List<Todo> _todos = [];
   bool _isLoading = false;
@@ -29,7 +31,14 @@ class TodoProvider extends ChangeNotifier {
   // Add a new todo
   Future<void> addTodo(Todo todo) async {
     final id = await _dbHelper.insertTodo(todo);
-    _todos.insert(0, todo.copyWith(id: id));
+    final newTodo = todo.copyWith(id: id);
+    _todos.insert(0, newTodo);
+
+    // Schedule notification if scheduled
+    if (newTodo.scheduledAt != null) {
+      await _notificationService.scheduleNotification(newTodo);
+    }
+
     notifyListeners();
   }
 
@@ -39,6 +48,13 @@ class TodoProvider extends ChangeNotifier {
     final index = _todos.indexWhere((t) => t.id == todo.id);
     if (index != -1) {
       _todos[index] = todo;
+
+      // Cancel old notification and schedule new one if needed
+      await _notificationService.cancelNotification(todo.id!);
+      if (todo.scheduledAt != null && !todo.isCompleted) {
+        await _notificationService.scheduleNotification(todo);
+      }
+
       notifyListeners();
     }
   }
@@ -50,6 +66,14 @@ class TodoProvider extends ChangeNotifier {
     final index = _todos.indexWhere((t) => t.id == todo.id);
     if (index != -1) {
       _todos[index] = updated;
+
+      // Cancel notification if completed, reschedule if uncompleted
+      if (updated.isCompleted) {
+        await _notificationService.cancelNotification(updated.id!);
+      } else if (updated.scheduledAt != null) {
+        await _notificationService.scheduleNotification(updated);
+      }
+
       notifyListeners();
     }
   }
@@ -62,6 +86,9 @@ class TodoProvider extends ChangeNotifier {
       _lastDeletedIndex = index;
       _todos.removeAt(index);
       notifyListeners();
+
+      // Cancel notification
+      await _notificationService.cancelNotification(id);
 
       await _dbHelper.deleteTodo(id);
     }
@@ -77,6 +104,11 @@ class TodoProvider extends ChangeNotifier {
       // Clamp index to valid range
       final insertIndex = _lastDeletedIndex!.clamp(0, _todos.length);
       _todos.insert(insertIndex, restored);
+
+      // Reschedule notification if needed
+      if (restored.scheduledAt != null) {
+        await _notificationService.scheduleNotification(restored);
+      }
 
       _lastDeleted = null;
       _lastDeletedIndex = null;
